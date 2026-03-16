@@ -1,6 +1,9 @@
 @echo off
 setlocal enabledelayedexpansion
 
+rem Set JAVA_HOME to Java 25 (required for Spring Boot 3.5.1)
+set JAVA_HOME=C:\Users\Aftab\.jdk\jdk-25
+
 rem Azure Deployment Script for Assets Manager
 rem Execute with: .\scripts\deploy-to-azure.cmd -ResourceGroupName "my-rg" -Location "eastus" -Prefix "myapp"
 

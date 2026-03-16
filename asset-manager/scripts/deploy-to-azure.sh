@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# Set JAVA_HOME to Java 17+ (required for Spring Boot 3.5.1)
+# Adjust this path based on your system's JDK installation
+# export JAVA_HOME=/path/to/jdk-17-or-higher
+
 # Azure Deployment Script for Assets Manager
 # Execute with: ./scripts/deploy-to-azure.sh -ResourceGroupName "my-rg" -Location "eastus" -Prefix "myapp"
 

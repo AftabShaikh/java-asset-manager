@@ -1,5 +1,9 @@
 #!/bin/bash
 
+# Set JAVA_HOME to Java 17+ (required for Spring Boot 3.5.1)
+# Adjust this path based on your system's JDK installation
+# export JAVA_HOME=/path/to/jdk-17-or-higher
+
 # Get the directory where the script is located
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 PROJECT_ROOT="$SCRIPT_DIR/.."
