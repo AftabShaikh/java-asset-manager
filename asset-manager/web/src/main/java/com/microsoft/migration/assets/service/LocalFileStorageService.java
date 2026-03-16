@@ -1,7 +1,9 @@
 package com.microsoft.migration.assets.service;
 
+import com.microsoft.migration.assets.model.ImageMetadata;
 import com.microsoft.migration.assets.model.ImageProcessingMessage;
 import com.microsoft.migration.assets.model.S3StorageItem;
+import com.microsoft.migration.assets.repository.ImageMetadataRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -17,6 +19,7 @@ import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static com.microsoft.migration.assets.config.RabbitConfig.IMAGE_PROCESSING_QUEUE;
@@ -28,14 +31,16 @@ public class LocalFileStorageService implements StorageService {
     private static final Logger logger = LoggerFactory.getLogger(LocalFileStorageService.class);
     
     private final RabbitTemplate rabbitTemplate;
+    private final ImageMetadataRepository imageMetadataRepository;
     
     @Value("${local.storage.directory:../storage}")
     private String storageDirectory;
     
     private Path rootLocation;
 
-    public LocalFileStorageService(RabbitTemplate rabbitTemplate) {
+    public LocalFileStorageService(RabbitTemplate rabbitTemplate, ImageMetadataRepository imageMetadataRepository) {
         this.rabbitTemplate = rabbitTemplate;
+        this.imageMetadataRepository = imageMetadataRepository;
     }
     
     @PostConstruct
@@ -103,6 +108,18 @@ public class LocalFileStorageService implements StorageService {
             file.getSize()
         );
         rabbitTemplate.convertAndSend(IMAGE_PROCESSING_QUEUE, message);
+
+        // Create and save metadata to database
+        ImageMetadata metadata = new ImageMetadata();
+        metadata.setId(UUID.randomUUID().toString());
+        metadata.setFilename(file.getOriginalFilename());
+        metadata.setContentType(file.getContentType());
+        metadata.setSize(file.getSize());
+        metadata.setS3Key(filename);
+        metadata.setS3Url("/storage/" + filename);
+
+        imageMetadataRepository.save(metadata);
+        logger.info("Saved metadata for file: {}", filename);
     }
 
     @Override
