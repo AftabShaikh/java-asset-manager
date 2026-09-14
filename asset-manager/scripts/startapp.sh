@@ -9,7 +9,7 @@ docker run -d --name assets-postgres \
     -e POSTGRES_DB=assets_manager \
     -e POSTGRES_USER=postgres \
     -e POSTGRES_PASSWORD=postgres \
-    -p 5432:5432 postgres:latest
+    -p 5433:5432 postgres:latest
 
 echo "Starting RabbitMQ container..."
 docker run -d --name assets-rabbitmq \

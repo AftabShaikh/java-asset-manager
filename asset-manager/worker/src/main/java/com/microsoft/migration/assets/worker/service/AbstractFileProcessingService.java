@@ -261,16 +261,31 @@ public abstract class AbstractFileProcessingService implements FileProcessor {
         java.awt.image.Kernel kernel = new java.awt.image.Kernel(3, 3, sharpenMatrix);
         java.awt.image.ConvolveOp convolveOp = new java.awt.image.ConvolveOp(
             kernel, java.awt.image.ConvolveOp.EDGE_NO_OP, null);
-        
-        // Create a compatible destination image to avoid potential issues with some image types
-        BufferedImage output;
-        if (image.getTransparency() != BufferedImage.OPAQUE) {
-            output = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
-        } else {
-            output = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_RGB); 
+
+        int imageType = image.getTransparency() != BufferedImage.OPAQUE
+            ? BufferedImage.TYPE_INT_ARGB
+            : BufferedImage.TYPE_INT_RGB;
+
+        // ConvolveOp throws "Unable to convolve src image" on some raster/color-model
+        // types produced by ImageIO (e.g. TYPE_3BYTE_BGR, grayscale). Normalize the
+        // source into a standard int-packed type matching the destination first.
+        BufferedImage src = image;
+        if (image.getType() != imageType) {
+            src = new BufferedImage(image.getWidth(), image.getHeight(), imageType);
+            Graphics2D g2d = src.createGraphics();
+            g2d.drawImage(image, 0, 0, null);
+            g2d.dispose();
         }
-        
-        // Apply the filter
-        return convolveOp.filter(image, output);
+
+        BufferedImage output = new BufferedImage(src.getWidth(), src.getHeight(), imageType);
+
+        try {
+            return convolveOp.filter(src, output);
+        } catch (java.awt.image.ImagingOpException e) {
+            // Sharpening is an enhancement; if the filter still can't process this
+            // image, fall back to the unsharpened (normalized) image rather than failing.
+            log.warn("Sharpening skipped, unable to convolve image: {}", e.getMessage());
+            return src;
+        }
     }
 }
